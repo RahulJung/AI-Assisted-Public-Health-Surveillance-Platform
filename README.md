@@ -420,7 +420,7 @@ Then restart the backend.
 
 ## Research Disclaimer
 
-This is an independent research platform. It uses only synthetic data. It does not use real patient data, does not connect to confidential systems, and should not be used for clinical or operational public health decision-making. Model outputs are illustrative and require expert review.
+This is an independent research platform. It uses only synthetic data. It does not use real patient data, does not connect to confidential systems. Model outputs are illustrative and require expert review.
 
 ## Future Work
 
