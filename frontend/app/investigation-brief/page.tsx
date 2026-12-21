@@ -7,44 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiPost } from "@/lib/api";
 
-const fallback = {
-  title: "Synthetic Public Health Surveillance Investigation Brief",
-  markdown: `# Synthetic Public Health Surveillance Investigation Brief
-
-## Executive Summary
-This independent research platform detected an unusual synthetic surveillance signal for respiratory activity.
-
-## Signal Description
-Respiratory activity increased above expected baseline in a synthetic region and facility stratum.
-
-## Surveillance Indicators
-- Early indicators: ED visits and test positivity.
-- Severity indicators: hospitalizations and deaths.
-
-## ML Methods
-- Rolling baseline z-score
-- Isolation Forest
-- DBSCAN
-- EWMA trend acceleration
-
-## RAG-Supported Context
-Retrieved local knowledge recommends reviewing reporting delays, data quality, facility contribution, and related indicators.
-
-## Key Findings
-- Synthetic signal only.
-- Requires analyst validation.
-
-## Recommended Follow-Up
-- Validate message volume.
-- Review data completeness.
-- Compare early and severity indicators.
-
-## Limitations
-All records are synthetic.
-
-## Research Disclaimer
-This is an independent research platform. It does not use real patient data or confidential systems.`
-};
+type Report = { title: string; markdown: string };
 
 function MarkdownReport({ markdown }: { markdown: string }) {
   const lines = markdown.split("\n");
@@ -90,10 +53,21 @@ function MarkdownReport({ markdown }: { markdown: string }) {
 }
 
 export default function InvestigationBriefPage() {
-  const [report, setReport] = useState(fallback);
+  const [report, setReport] = useState<Report | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const generate = () => apiPost("/api/reports/generate", {}, fallback).then(setReport);
+  const generate = async () => {
+    setBusy(true);
+    setError("");
+    setReport(null);
+    const result = await apiPost<Report | null>("/api/reports/generate", {}, null);
+    if (result?.markdown && result.title) setReport(result);
+    else setError("Could not generate the brief. Check your connection and retry in a minute.");
+    setBusy(false);
+  };
   const download = () => {
+    if (!report) return;
     const blob = new Blob([report.markdown], { type: "text/markdown" });
     const href = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -112,15 +86,16 @@ export default function InvestigationBriefPage() {
         </p>
       </section>
       <div className="mb-5 flex gap-3">
-        <Button onClick={generate}><FileText className="h-4 w-4" /> Generate report</Button>
-        <Button variant="secondary" onClick={download}><Download className="h-4 w-4" /> Download markdown</Button>
+        <Button disabled={busy} onClick={generate}><FileText className="h-4 w-4" /> {busy ? "Generating report…" : "Generate report"}</Button>
+        <Button disabled={!report} variant="secondary" onClick={download}><Download className="h-4 w-4" /> Download markdown</Button>
       </div>
-      <Card>
+      {error && <p role="alert" className="text-red-800">{error}</p>}
+      {report && <Card>
         <CardHeader><CardTitle>{report.title}</CardTitle></CardHeader>
         <CardContent>
           <MarkdownReport markdown={report.markdown} />
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }
