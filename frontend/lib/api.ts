@@ -23,3 +23,13 @@ export async function apiPost<T>(path: string, body: unknown, fallback: T): Prom
     return fallback;
   }
 }
+
+export async function requestHL7(path: string, options: RequestInit, timeout = 5000) {
+  const response = await fetch(API_BASE + path, {
+    cache: "no-store",
+    ...options,
+    signal: AbortSignal.timeout(timeout)
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
