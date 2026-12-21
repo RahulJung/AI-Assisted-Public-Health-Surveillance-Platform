@@ -1,0 +1,24 @@
+services:
+  backend:
+    image: health-backend
+    build:
+      context: ./backend/
+      dockerfile: Dockerfile.ec2
+    environment:
+      DATABASE_URL: sqlite:////data/surveillance.db
+      CHROMA_PATH: /data/chroma
+      ANONYMIZED_TELEMETRY: "False"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    volumes: ["./data:/data"]
+    restart: unless-stopped
+    mem_limit: 480m
+    memswap_limit: 950m
+  frontend:
+    image: health-frontend
+    build:
+      context: ./frontend/
+      dockerfile: Dockerfile.ec2
+    ports: ["127.0.0.1:3000:80"]
+    restart: unless-stopped
+    depends_on: [backend]

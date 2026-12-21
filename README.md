@@ -1,5 +1,9 @@
 # AI-Assisted Public Health Surveillance Platform
 
+[Surveillance dashboard](http://18.222.197.233:8081/) · [RAG assistant](http://18.222.197.233:8081/rag) · [EC2 deployment](EC2.md)
+
+Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
+
 Research platform for syndromic surveillance, anomaly detection, short-horizon forecasting, HL7/EHR message processing, and retrieval-augmented public health interpretation. The system uses synthetic data only and is designed as a decision-support demonstration rather than an operational public health product.
 
 ## Abstract
