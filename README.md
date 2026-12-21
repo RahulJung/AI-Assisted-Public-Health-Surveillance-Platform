@@ -37,7 +37,7 @@ The public demo uses stored results. To regenerate the dataset or rerun detectio
 
 The platform combines syndromic surveillance, machine learning, and retrieval-augmented generation (RAG) in one investigation workflow. It brings those sources of evidence together so reviewers can compare competing explanations for the same observation. For example, a reviewer can compare a simulated regional respiratory increase with a facility backlog, record what evidence supports each explanation, and identify the next checks an analyst should perform.
 
-The research contribution is a reproducible implementation for studying that workflow. Whether it improves analyst decisions remains an open question. The platform uses synthetic surveillance records exclusively. It has no operational validation for clinical decisions, outbreak confirmation, or real patient surveillance.
+The research contribution is a reproducible implementation for studying that workflow. The platform uses synthetic surveillance records exclusively.
 
 ## Architecture
 
