@@ -29,7 +29,7 @@ The public demo uses stored results. To regenerate the dataset or rerun detectio
 - [Synthetic data](#synthetic-data) · [Detection and forecasting](#detection-and-forecasting) · [Evaluation](#evaluation)
 - [HL7 processing](#hl7-processing) · [Explanations and briefs](#explanations-and-briefs)
 - [Local setup](#local-setup) · [API reference](#api-reference) · [AWS deployment](#aws-deployment)
-- [Research priorities](#research-priorities) · [References and license](#references-and-license)
+- [Future Work and Research Directions](#future-work-and-research-directions) · [References and license](#references-and-license)
 
 ## Research question and scope
 
@@ -319,12 +319,20 @@ The [EC2 deployment guide](EC2.md) covers the standalone stack. The shared demo 
 
 Retrieval, explanation, and report requests share a per-IP limit of 10 requests per minute with a burst allowance of three. If a request is rate-limited, wait before retrying. The [public health check](http://18.222.197.233:8081/service/health) verifies API availability independently of generation requests.
 
-## Research priorities
+## Future Work and Research Directions
 
-- Publish reproducible benchmarks for detection timeliness, false alerts, forecast errors, and resource use.
-- Compare analyst interpretations with and without retrieved source excerpts.
-- Evaluate FHIR examples, streaming ingestion, and chief complaint classification on synthetic records.
-- Evaluate access controls, encrypted transport, and privacy safeguards before considering any expansion beyond synthetic demonstrations.
+Future research will explore how the platform can exchange standardized healthcare data, detect emerging signals, and help analysts evaluate the evidence behind each alert.
+
+| Research area | Planned improvements |
+|---|---|
+| Healthcare interoperability | Extend HL7 processing to support Fast Healthcare Interoperability Resources (FHIR) and test data exchange using synthetic encounters. |
+| Advanced anomaly detection | Compare ensemble and deep learning methods with the current models using detection time and false alert rates. |
+| Predictive analytics | Evaluate time-series forecasting models and measure forecast error and interval coverage at 7 and 14 days. |
+| Research validation | Publish reproducible benchmarks using synthetic scenarios and, after a privacy and governance review, publicly available de-identified surveillance datasets. |
+| Explainable AI | Add feature attribution and study how cited source excerpts affect analysts’ interpretations of flagged signals. |
+| Real-time surveillance | Explore streaming ingestion and measure how quickly the platform detects anomalies as new records arrive. |
+| Responsible AI | Evaluate fairness across population groups, document human review steps, and strengthen privacy safeguards, access controls, and transport encryption. |
+| Cloud scalability | Evaluate distributed processing, automated deployment, and cloud monitoring as data volume and concurrent usage increase. |
 
 ## References and license
 
