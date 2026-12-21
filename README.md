@@ -1,5 +1,7 @@
 # AI-Assisted Public Health Surveillance Platform
 
+[Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/main/docs/AI-Surveillance-v1.1.0-Local-Guide.docx)
+
 [Surveillance dashboard](http://18.222.197.233:8081/) · [RAG assistant](http://18.222.197.233:8081/rag) · [EC2 deployment](EC2.md)
 
 Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
