@@ -35,7 +35,7 @@ The public demo uses stored results. To regenerate the dataset or rerun detectio
 - [Synthetic data](#synthetic-data) · [Detection and forecasting](#detection-and-forecasting) · [Evaluation](#evaluation)
 - [HL7 processing](#hl7-processing) · [Explanations and briefs](#explanations-and-briefs)
 - [Local setup](#local-setup) · [API reference](#api-reference) · [AWS deployment](#aws-deployment)
-- [Future Work and Research Directions](#future-work-and-research-directions) · [References and license](#references-and-license)
+- [Future Work and Research Directions](#future-work-and-research-directions) · [References and license](#references-and-license) · [Related research](#related-research-and-development)
 
 ## Research question and scope
 
@@ -44,6 +44,10 @@ The public demo uses stored results. To regenerate the dataset or rerun detectio
 The platform combines syndromic surveillance, machine learning, and retrieval-augmented generation (RAG) in one investigation workflow. It brings those sources of evidence together so reviewers can compare competing explanations for the same observation. For example, a reviewer can compare a simulated regional respiratory increase with a facility backlog, record what evidence supports each explanation, and identify the next checks an analyst should perform.
 
 The research contribution is a reproducible implementation for studying that workflow. The platform uses synthetic surveillance records exclusively.
+
+### Public health significance
+
+A batch upload and a regional rise in visits can produce similar charts. Reviewers can compare reporting delays across facilities, check whether positivity changed first and examine whether hospitalizations followed. These checks help analysts decide which records to investigate before interpreting a spike.
 
 ## Architecture
 
@@ -192,6 +196,22 @@ The [analytics implementation](backend/app/services/ml.py) combines several sign
 | Isolation Forest | Uses standardized numeric and encoded categorical features with contamination set to 0.035 and random seed 42. |
 | DBSCAN | Flags points assigned the noise label `-1` in standardized feature space. The radius is 0.95 and the minimum sample count is 10. |
 
+### From anomaly detection to severity
+
+The [scoring code](backend/app/services/ml.py) first ranks rows that trigger at least one detector or indicator flag. It keeps up to 100 rows by anomaly score, breaking ties by most recent date. It then calculates severity for those rows.
+
+| Anomaly score component | Contribution in points |
+|---|---|
+| Visit change | 1.25 times the larger of the two rolling z-scores, floored at zero |
+| Detector flags | 2 for Isolation Forest, 1.2 for DBSCAN and 1.6 for EWMA |
+| Indicator changes | 0.9 for positivity growth above 22% and 1.3 for hospitalization growth above 40% |
+| Same date, region and syndrome | 0.18 per distinct facility up to eight and 0.22 per distinct age group up to five |
+| Deaths and data quality | Add 0.45 per death up to five deaths. Subtract 0.25 per quality flag up to four flags. |
+
+Severity adds 0.8 for each of the four detectors that flagged the row, plus 0.6 times positive hospitalization growth and 0.8 times positive death growth. Growth enters as a fraction, so 50% contributes 0.5 before weighting. For example, an anomaly score of 7 with two detector flags and no growth in either outcome yields **8.6 (High)**.
+
+Severity is Low below 4.5, Moderate from 4.5 to below 8, High from 8 to below 12 and Critical from 12 upward. The scale has no fixed maximum. The explanation service describes the result after scoring.
+
 Review the model flags alongside visit changes, positivity, hospitalizations, reporting delay, affected facilities and age groups. Model agreement does not establish a cause. The models share input features, and the severity score has no calibrated probability interpretation.
 
 For forecasts, the service projects the latest 14-day moving average using its recent slope. The band extends 1.05 times the recent 28-day standard deviation on each side through day seven and 1.45 times thereafter, with a lower bound of zero. These are descriptive bands with no established coverage probability.
@@ -208,6 +228,12 @@ The simulation includes known scenarios for testing. The project has no prospect
 | How much compute does a run require? | Record hardware, dependency versions, row counts, peak memory, and elapsed time for generation, detection, forecasting, indexing, and queries. |
 
 For reproducibility, record the Git commit, UTC generation date, simulation seed, provider mode, and data source. The default seed is 42. The timeline ends on the generation date, so dates move between runs. Detection retains only the 100 highest-ranked flagged rows. For a full evaluation, capture flags before that cutoff in a local research run.
+
+### Benchmark design and limitations
+
+Compare the combined score with the rolling z-score alone at the same daily alert budget. Report results separately for simulated increases and delayed uploads. Count how often a delayed upload ranks above a simulated increase. Fit models and estimate thresholds using only data available at each cutoff to avoid using future records in retrospective tests.
+
+For generated explanations, have independent reviewers check each factual claim against the selected record and cited passages. Report unsupported claims and omitted quality warnings separately for each provider mode. These comparisons are proposed experiments.
 
 ## HL7 processing
 
@@ -341,6 +367,15 @@ Future research will explore how the platform can exchange standardized healthca
 | Real-time surveillance | Explore streaming ingestion and measure how quickly the platform detects anomalies as new records arrive. |
 | Responsible AI | Evaluate fairness across population groups, document human review steps, and strengthen privacy safeguards, access controls, and transport encryption. |
 | Cloud scalability | Evaluate distributed processing, automated deployment, and cloud monitoring as data volume and concurrent usage increase. |
+
+## Related research and development
+
+These projects explore complementary stages of public health surveillance. Each runs independently. The links describe research topics and do not imply a shared data feed.
+
+| Companion project | What to explore |
+|---|---|
+| [HL7 Intelligence Pipeline](https://github.com/RahulJung/HL7-Intelligence-Pipeline) | Validate synthetic HL7 messages and trace failed submissions before interpreting facility counts. |
+| [Public Syndromic Surveillance Platform](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform) | Compare state-level emergency department trends using public CDC aggregates and synthetic examples. |
 
 ## References and license
 
