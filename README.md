@@ -7,6 +7,12 @@ When emergency department visits rise, is the change visible across a region, or
 > [!IMPORTANT]
 > Use synthetic inputs only. The shared demonstration runs over public HTTP. Never enter patient information, personal identifiers, confidential records, or credentials. The demo address may change.
 
+## [v1.2.0](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/releases/tag/v1.2.0)
+
+This release added browser-side HL7 validation and local sample generation, made server failures visible, and improved explanation and investigation brief generation. The [full changelog](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/compare/v1.1.0...v1.2.0) covers the changes since v1.1.0.
+
+**[Download the v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip)** · **[Local installation and testing guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)**
+
 ## Live demonstration
 
 Start with the [platform overview](http://18.222.197.233:8081/) or go directly to a task. The [independent reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) includes three exercises beginning on page 3. Allow about seven minutes.
@@ -21,7 +27,7 @@ Start with the [platform overview](http://18.222.197.233:8081/) or go directly t
 | [Explainable AI Insights](http://18.222.197.233:8081/insights) | Select a stored anomaly and click **Generate explanation**. | Compare its location, date, and baseline with the selected record. |
 | [Investigation Brief](http://18.222.197.233:8081/investigation-brief) | Click **Generate report**, then **Download markdown**. | The brief covers the highest-scoring stored anomaly, which can differ from the Insights selection. |
 
-The public demo uses stored results. To regenerate the dataset or rerun detection, use the [local setup](#local-setup). For a version-specific walkthrough, see the [v1.1.0 installation guide](docs/AI-Surveillance-v1.1.0-Local-Guide.docx). The instructions below follow the current source.
+The public demo uses stored results. To regenerate the dataset or rerun detection, use the [local setup](#local-setup).
 
 ## Contents
 
@@ -218,6 +224,8 @@ The page parses edits immediately in the browser and sends the message to the AP
 **Investigation Brief** generates and stores a Markdown report from the highest-scoring anomaly. The [report template](backend/app/services/reports.py) includes general investigation guidance. It does not copy the selected explanation or run a separate retrieval query. If generation fails, the page shows an error and keeps the download disabled.
 
 ## Local setup
+
+Extract the [v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip) and open the folder containing `backend` and `frontend`. The [v1.2.0 installation guide](docs/AI-Surveillance-v1.2.0-Local-Guide.docx) covers Windows, macOS, and Linux. It includes a smaller installation without the optional transformer package and tests for server recovery, explanations, and Markdown downloads.
 
 Use Python 3.12, Node.js 24, and npm for the following macOS or Linux walkthrough. Start in the repository root in each terminal. Choose either the native services or Docker Compose.
 
