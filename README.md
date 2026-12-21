@@ -1,152 +1,150 @@
 # AI-Assisted Public Health Surveillance Platform
 
-This platform helps analysts investigate spikes in simulated emergency department visits. Compare facilities, regions and age groups, then check an AI-assisted explanation against its sources to explore whether reporting delays could explain a change.
+When emergency department visits rise, is the change visible across a region, or did one facility submit several days of records at once? This research platform helps analysts investigate that question using simulated encounters, reporting-quality checks, anomaly scores, short-term forecasts, and source-linked explanations.
 
-## Independent review
+[GitHub repository](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform) · **[Open the live dashboard](http://18.222.197.233:8081/dashboard)** · [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) · [Technical white paper (PDF)](docs/AI_Assisted_Public_Health_Surveillance_Platform_Whitepaper.pdf) · [White paper (Markdown)](docs/technical_whitepaper.md)
 
-- [Download the reviewer guide (Word)](https://raw.githubusercontent.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) — Start on page 3 for this platform’s three exercises (about 7 minutes).
+> [!IMPORTANT]
+> Use synthetic inputs only. The shared demonstration runs over public HTTP. Never enter patient information, personal identifiers, confidential records, or credentials. The demo address may change.
 
-[Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/main/docs/AI-Surveillance-v1.1.0-Local-Guide.docx)
+## Live demonstration
 
-[Surveillance dashboard](http://18.222.197.233:8081/) · [RAG assistant](http://18.222.197.233:8081/rag) · [EC2 deployment](EC2.md)
+Start with the [platform overview](http://18.222.197.233:8081/) or go directly to a task. The [independent reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) includes three exercises beginning on page 3. Allow about seven minutes.
 
-Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
+| Open a module | What to try | What to check |
+|---|---|---|
+| [Surveillance dashboard](http://18.222.197.233:8081/dashboard) | Compare a rise in visits across regions and facilities. | Is the change widespread or concentrated at one site? |
+| [HL7/EHR processing](http://18.222.197.233:8081/hl7-processing) | Validate the sample, remove the `DG1` line, then validate again. | The missing diagnosis should trigger review. Check whether validation ran locally or on the server. |
+| [ML signal detection](http://18.222.197.233:8081/ml-detection) | Filter the stored results and inspect a flagged signal. | Compare model agreement with reporting delays and quality flags. |
+| [Forecasting](http://18.222.197.233:8081/forecasting) | Compare 7-day and 14-day projections. | Look for the wider band after day seven. |
+| [Knowledge retrieval](http://18.222.197.233:8081/rag) | Ask how delayed reporting could affect a facility trend. | Read the source excerpts and check which claims they support. |
+| [Explainable AI Insights](http://18.222.197.233:8081/insights) | Select a stored anomaly and click **Generate explanation**. | Compare its location, date, and baseline with the selected record. |
+| [Investigation Brief](http://18.222.197.233:8081/investigation-brief) | Click **Generate report**, then **Download markdown**. | The brief covers the highest-scoring stored anomaly, which can differ from the Insights selection. |
 
-Research platform for syndromic surveillance, anomaly detection, short-horizon forecasting, HL7/EHR message processing, and retrieval-augmented public health interpretation. The system uses synthetic data only and is designed as a decision-support demonstration rather than an operational public health product.
+The public demo uses stored results. To regenerate the dataset or rerun detection, use the [local setup](#local-setup). For a version-specific walkthrough, see the [v1.1.0 installation guide](docs/AI-Surveillance-v1.1.0-Local-Guide.docx). The instructions below follow the current source.
 
-## Abstract
+## Contents
 
-Public health surveillance teams often need to distinguish early disease signals from reporting artifacts, facility workflow changes, and noisy small-area variation. This project studies how a full-stack AI/ML system can support that workflow by combining simulated HL7-style encounter data, surveillance feature engineering, anomaly detection, short-term forecasting, retrieval-augmented guidance, and explainable investigation summaries.
+- [Research question and scope](#research-question-and-scope) · [Architecture](#architecture) · [Screenshots](#screenshots)
+- [Synthetic data](#synthetic-data) · [Detection and forecasting](#detection-and-forecasting) · [Evaluation](#evaluation)
+- [HL7 processing](#hl7-processing) · [Explanations and briefs](#explanations-and-briefs)
+- [Local setup](#local-setup) · [API reference](#api-reference) · [AWS deployment](#aws-deployment)
+- [Research priorities](#research-priorities) · [References and license](#references-and-license)
 
-The research platform generates 180 days of synthetic emergency department and severity indicators across multiple regions, facilities, syndrome groups, and age groups. It injects outbreak-like patterns, gradual increases, severity lag signals, and reporting-quality artifacts. A FastAPI backend computes model evidence using rolling baselines, EWMA acceleration, Isolation Forest, DBSCAN, and moving-average forecasts. A Next.js dashboard presents surveillance trends, ML signal detection, forecast intervals, knowledge retrieval, explainable insights, and investigation briefs for analyst review.
+## Research question and scope
 
-## Research Motivation
+> Can an integrated AI/ML workflow improve the interpretability of synthetic surveillance signals by connecting anomaly scores, indicator timing, data quality context, and evidence-backed analyst guidance?
 
-Traditional syndromic surveillance requires analysts to reason across several imperfect signals:
+The platform combines syndromic surveillance, machine learning, and retrieval-augmented generation (RAG) in one investigation workflow. It brings those sources of evidence together so reviewers can compare competing explanations for the same observation. For example, a reviewer can compare a simulated regional respiratory increase with a facility backlog, record what evidence supports each explanation, and identify the next checks an analyst should perform.
 
-- Early indicators such as emergency department visits and test positivity.
-- Severity indicators such as hospitalizations and deaths.
-- Operational context such as reporting delays, duplicate messages, missing fields, and batch uploads.
-- Stratification by region, facility, syndrome, and age group.
+The research contribution is a reproducible implementation for studying that workflow. Whether it improves analyst decisions remains an open question. The platform uses synthetic surveillance records exclusively. It has no operational validation for clinical decisions, outbreak confirmation, or real patient surveillance.
 
-The research question behind this research platform is:
+## Architecture
 
-> Can an integrated AI/ML workflow make synthetic surveillance signals more interpretable by linking anomaly scores, indicator timing, data quality context, and evidence-backed analyst guidance?
+The Next.js interface calls a FastAPI service. The simulation produces aggregate surveillance metrics and sample HL7 messages. Detection and forecasting use the metrics. Editing a sample in the browser does not change the surveillance dataset.
 
-The answer demonstrated here is not a validated surveillance model. Instead, the project provides an implementation pattern for building auditable, explainable, and analyst-centered public health decision support.
+```mermaid
+flowchart LR
+    S[Simulation] --> M[Surveillance metrics]
+    S --> H[Sample HL7 messages]
+    H --> P[Parser and quality checks]
+    M --> D[Anomaly detection]
+    M --> F[Forecasts]
+    D --> A[Stored anomalies]
+    A --> I[Selected anomaly explanation]
+    K[Knowledge base] --> I
+    A --> B[Highest-scoring anomaly brief]
+```
+
+| Layer | Implementation |
+|---|---|
+| Interface | Next.js, React, TypeScript, Tailwind CSS, Recharts |
+| API and storage | FastAPI, Pydantic, SQLAlchemy, SQLite by default or PostgreSQL in development Compose |
+| Analytics | NumPy, pandas, scikit-learn |
+| Retrieval | Markdown documents, ChromaDB, local embeddings or optional OpenAI integration |
+| AWS demo | EC2, Docker Compose, Nginx, static Next.js export, FastAPI, SQLite |
 
 ## Screenshots
 
-Upload screenshots to `docs/screenshots/` using the filenames below.
+Expand a section to compare the interface with a sample run. These screenshots capture earlier examples. Current records and validation messages may differ.
 
-## Landing Page
+<details>
+<summary>Landing Page</summary>
 
+![Landing Page example 1](docs/screenshots/landing-page.png)
 
-![Landing page placeholder](docs/screenshots/landing-page.png)
+</details>
 
+<details>
+<summary>HL7/EHR Processing</summary>
 
-## HL7/EHR Processing
+![HL7/EHR Processing example 1](docs/screenshots/hl7processing.png)
 
+</details>
 
-![HL7/EHR Processing placeholder](docs/screenshots/hl7processing.png)
+<details>
+<summary>Surveillance Dashboard</summary>
 
+![Surveillance Dashboard example 1](docs/screenshots/dashboard1.png)
 
-### Surveillance Dashboard
+![Surveillance Dashboard example 2](docs/screenshots/dashboard2.png)
 
+![Surveillance Dashboard example 3](docs/screenshots/dashboard3.png)
 
-![Surveillance dashboard placeholder](docs/screenshots/dashboard1.png)
+![Surveillance Dashboard example 4](docs/screenshots/dashboard4.png)
 
-![Surveillance dashboard placeholder](docs/screenshots/dashboard2.png)
+</details>
 
-![Surveillance dashboard placeholder](docs/screenshots/dashboard3.png)
+<details>
+<summary>ML Signal Detection</summary>
 
-![Surveillance dashboard placeholder](docs/screenshots/dashboard4.png)
+![ML Signal Detection example 1](docs/screenshots/mldetection1.png)
 
+![ML Signal Detection example 2](docs/screenshots/mldetection2.png)
 
-### ML Signal Detection
+</details>
 
+<details>
+<summary>Forecasting</summary>
 
-![ML signal detection placeholder](docs/screenshots/mldetection1.png)
+![Forecasting example 1](docs/screenshots/forecasting.png)
 
-![ML signal detection placeholder](docs/screenshots/mldetection2.png)
+</details>
 
+<details>
+<summary>Knowledge Retrieval</summary>
 
-## Forecasting
+![Knowledge Retrieval example 1](docs/screenshots/knowledgeretrieval1.png)
 
+![Knowledge Retrieval example 2](docs/screenshots/knowledgeretrieval2.png)
 
-![Forecasting placeholder](docs/screenshots/forecasting.png)
+![Knowledge Retrieval example 3](docs/screenshots/knowledgeretrieval3.png)
 
+</details>
 
-## Knowledge Retrieval
+<details>
+<summary>Explainable AI Insights</summary>
 
+![Explainable AI Insights example 1](docs/screenshots/insight1.png)
 
-![Knowledge retrieval placeholder](docs/screenshots/knowledgeretrieval1.png)
+![Explainable AI Insights example 2](docs/screenshots/insight2.png)
 
-![Knowledge retrieval placeholder](docs/screenshots/knowledgeretrieval2.png)
+![Explainable AI Insights example 3](docs/screenshots/insight3.png)
 
-![Knowledge retrieval placeholder](docs/screenshots/knowledgeretrieval3.png)
+</details>
 
+<details>
+<summary>Investigation Brief</summary>
 
-## Explainable Insight
+![Investigation Brief example 1](docs/screenshots/investigationbrief.png)
 
+![Investigation Brief example 2](docs/screenshots/investigationbrief1.png)
 
-![Explainable_Insight placeholder](docs/screenshots/insight1.png)
+</details>
 
-![Explainable_Insight placeholder](docs/screenshots/insight2.png)
+## Synthetic data
 
-![Explainable_Insight placeholder](docs/screenshots/insight3.png)
-
-
-### Investigation Brief
-
-
-![Investigation brief placeholder](docs/screenshots/investigationbrief.png)
-
-![Investigation brief placeholder](docs/screenshots/investigationbrief1.png)
-
-
-## System Overview
-
-```text
-Synthetic HL7/EHR-style records
-        -> ingestion and parsing
-        -> surveillance metrics database
-        -> feature engineering
-        -> anomaly detection and forecasting
-        -> RAG knowledge retrieval
-        -> explainable insight generation
-        -> investigation brief
-```
-
-The application is organized around analyst-facing workflows:
-
-- Surveillance Dashboard: descriptive monitoring of ED visits, positivity, hospitalizations, deaths, regions, facilities, syndromes, and age groups.
-- HL7/EHR Processing: sample ADT-style messages, parser output, missing-field checks, and data-quality flags.
-- ML Signal Detection: model-ranked anomaly review with filters for severity, signal type, region, facility, syndrome, age group, model evidence, and data quality.
-- Forecasting: 7-day and 14-day ED visit projections with uncertainty bands.
-- Knowledge Retrieval: RAG-based public health guidance with supporting snippets and cited source documents.
-- Explainable AI Insights: structured summaries of what changed, where it occurred, which indicators contributed, and what follow-up is recommended.
-- Investigation Brief: generated narrative report for synthetic signal review.
-
-## Technical Stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | Next.js, React, TypeScript, TailwindCSS, Recharts, lucide-react |
-| Backend API | Python, FastAPI, Pydantic, SQLAlchemy |
-| Database | SQLite for local development, PostgreSQL in Docker Compose |
-| Data migration | Alembic-ready schema structure |
-| Machine learning | pandas, NumPy, scikit-learn |
-| Models | Rolling z-score baselines, EWMA, Isolation Forest, DBSCAN, moving-average forecasting |
-| Retrieval | Local markdown knowledge base, ChromaDB vector store, optional OpenAI embeddings |
-| Generation | Optional OpenAI response generation or fine-tuned model for RAG answer style |
-| Deployment | Docker, Docker Compose |
-
-## Synthetic Surveillance Data
-
-The backend uses a deterministic `SurveillanceSimulationEngine` in `backend/app/services/synthetic_data.py`. The generator is designed to behave like surveillance data rather than arbitrary fake rows.
-
-Synthetic dataset characteristics:
+The [simulation engine](backend/app/services/synthetic_data.py) generates the following default dataset.
 
 - 180 surveillance days.
 - 5 public health regions: `North Metro`, `South Valley`, `Central Plains`, `East River`, and `West Coastal`.
@@ -155,7 +153,7 @@ Synthetic dataset characteristics:
 - 5 age groups.
 - ED visits, test positivity, hospitalizations, deaths, reporting delay, data quality score, and raw HL7-style messages.
 
-The default metric volume is approximately:
+The default run produces the following aggregate row count. Each row represents a group, so this total is distinct from the number of individual encounters.
 
 ```text
 180 days x 20 facilities x 8 syndromes x 5 age groups = 144,000 surveillance metric rows
@@ -177,137 +175,118 @@ Data quality flags include:
 - `facility_batch_upload`
 - `inconsistent_label`
 
-## ML Methods
+## Detection and forecasting
 
-The ML layer intentionally combines simple, inspectable statistical baselines with unsupervised anomaly detection. The goal is interpretability for public health analysts, not black-box prediction.
+The [analytics implementation](backend/app/services/ml.py) combines several signals. A reviewer can inspect the individual model flags alongside the overall score.
 
-### Rolling Baseline Z-Score
+| Method | How the implementation flags a change |
+|---|---|
+| Rolling z-score | Compares visits with the preceding 7 and 14 days, excluding the current day. A score of at least 2.4 on either window raises a flag. |
+| Exponentially weighted moving average (EWMA) | Uses a seven-day span and flags changes at or above the 97.5th percentile of EWMA deltas. |
+| Isolation Forest | Uses standardized numeric and encoded categorical features with contamination set to 0.035 and random seed 42. |
+| DBSCAN | Flags points assigned the noise label `-1` in standardized feature space. The radius is 0.95 and the minimum sample count is 10. |
 
-Observed ED visits are compared with shifted 7-day and 14-day rolling baselines. This catches abrupt increases relative to recent local history while avoiding direct leakage from the current day.
+Review the model flags alongside visit changes, positivity, hospitalizations, reporting delay, affected facilities and age groups. Model agreement does not establish a cause. The models share input features, and the severity score has no calibrated probability interpretation.
 
-### EWMA Trend Acceleration
+For forecasts, the service projects the latest 14-day moving average using its recent slope. The band extends 1.05 times the recent 28-day standard deviation on each side through day seven and 1.45 times thereafter, with a lower bound of zero. These are descriptive bands with no established coverage probability.
 
-Exponentially weighted moving averages identify gradual increases that may not appear as one-day spikes. This is useful for slow-moving gastrointestinal or respiratory signals.
+## Evaluation
 
-### Isolation Forest
+The simulation includes known scenarios for testing. The project has no prospective estimates of sensitivity, specificity, detection lead time, or real-world forecast accuracy. Performance on injected scenarios cannot establish operational effectiveness.
 
-Isolation Forest provides multivariate anomaly scoring over volume, positivity, severity indicators, reporting delay, quality score, rolling features, and categorical strata.
+| Evaluation question | Suggested measurement |
+|---|---|
+| Did a model identify the intended signal? | Predefine a match by syndrome, geography, and time window. Compare detections with injected scenarios and count missed events and false alerts. |
+| How quickly did the signal appear? | Measure days from simulated onset to the first matching flag. Use only records available by each evaluation date. |
+| How useful are the forecasts? | Hold out the next 7 or 14 days at successive cutoff dates. Report absolute error and the fraction of observations inside each band. |
+| How much compute does a run require? | Record hardware, dependency versions, row counts, peak memory, and elapsed time for generation, detection, forecasting, indexing, and queries. |
 
-### DBSCAN
+For reproducibility, record the Git commit, UTC generation date, simulation seed, provider mode, and data source. The default seed is 42. The timeline ends on the generation date, so dates move between runs. Detection retains only the 100 highest-ranked flagged rows. For a full evaluation, capture flags before that cutoff in a local research run.
 
-DBSCAN identifies outlier points and abnormal clusters in engineered surveillance feature space. It is used as supporting evidence, not as a standalone outbreak classifier.
+## HL7 processing
 
-### Forecasting
+The [Python parser](backend/app/services/hl7.py) and [browser parser](frontend/lib/hl7.ts) read synthetic `ADT^A01` messages. They extract the header (`MSH`), patient (`PID`), visit (`PV1`), observations (`OBX`), and diagnosis (`DG1`). Checks cover required segments, the chief complaint, and the diagnosis code. A passing result applies only to these checks.
 
-The forecasting endpoint uses a 14-day moving-average method with widening uncertainty after day 7. Forecast output is intended to support near-term situational awareness, not operational prediction.
+The page parses edits immediately in the browser and sends the message to the API for server validation. If the server is unavailable, the page keeps the local result and displays a warning. Select **Validate message** to retry. The page must already be loaded for this fallback to work.
 
-## Model Evidence and Interpretability
+**Generate synthetic HL7 data** creates a browser sample. On the public demo, the gateway blocks dataset generation, so a server-generation warning can appear even when validation succeeds. The browser sample stays separate from stored encounters.
 
-Each anomaly includes structured evidence:
+## Explanations and briefs
 
-- 7-day and 14-day z-scores.
-- Isolation Forest score.
-- EWMA delta.
-- DBSCAN cluster label.
-- Model agreement count.
-- Affected facility count.
-- Affected age-group count.
-- ED visit percent change.
-- Test positivity change.
-- Hospitalization and death lag evidence.
-- Data quality flags.
-- Scenario context when known.
-- Likely signal type: `likely true outbreak`, `reporting artifact`, `severity signal`, or `undetermined signal`.
+**Explainable AI Insights** uses the selected anomaly to summarize the baseline, location, population, model flags, and follow-up checks. The retrieval service searches the [project knowledge base](backend/knowledge_base) for supporting text. Verify each claim against the source and the structured record. A retrieved passage may describe a general reporting issue without establishing that it caused the observed signal.
 
-The frontend table is organized so analysts can filter by severity, signal type, geography, syndrome, age group, model evidence, and data quality before reading narrative explanations.
+**Investigation Brief** generates and stores a Markdown report from the highest-scoring anomaly. The [report template](backend/app/services/reports.py) includes general investigation guidance. It does not copy the selected explanation or run a separate retrieval query. If generation fails, the page shows an error and keeps the download disabled.
 
-## Performance and Scalability Characteristics
+## Local setup
 
-This research platform is optimized for local research iteration and transparent behavior. On the default synthetic dataset, model execution is expected to be interactive on a modern laptop because the data volume is modest and the feature set is tabular.
+Use Python 3.12, Node.js 24, and npm for the following macOS or Linux walkthrough. Start in the repository root in each terminal. Choose either the native services or Docker Compose.
 
-Performance characteristics:
+### Native services
 
-- Data generation is deterministic and reproducible for repeated experiments.
-- Feature engineering uses pandas groupby and rolling-window operations.
-- Unsupervised models run over engineered aggregate rows rather than raw encounter messages.
-- Dashboard APIs return grouped summaries to keep frontend rendering responsive.
-- ChromaDB indexing is local and suitable for a small public health knowledge base.
+In terminal one, start the API with SQLite and local retrieval. The example backend environment file selects PostgreSQL and OpenAI, so skip copying it for this walkthrough.
 
-Current limitations:
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export DATABASE_URL=sqlite:///./surveillance.db
+export RAG_PROVIDER=local
+python -m uvicorn app.main:app --reload
+```
 
-- No external validation against real surveillance data.
-- No calibrated outbreak probability.
-- No prospective evaluation of sensitivity, specificity, or timeliness.
-- Forecasting is intentionally simple and short-horizon.
-- RAG quality depends on the completeness and review quality of the local knowledge base.
+In terminal two, start the interface.
 
-Recommended evaluation extensions:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-- Compare detection dates against known injected scenario onset dates.
-- Measure false positives caused by reporting artifacts.
-- Evaluate model agreement patterns by syndrome, facility size, and region.
-- Track precision/recall against synthetic scenario labels.
-- Add timing metrics for API latency, detection runtime, and indexing runtime.
+### Docker Compose
 
-## RAG Knowledge Retrieval
+Alternatively, start the frontend, backend, and PostgreSQL together. The development configuration exposes PostgreSQL on port 5432.
 
-The knowledge base lives in `backend/knowledge_base` and contains markdown guidance on:
+```bash
+docker compose up --build
+```
 
-- Syndromic surveillance.
-- COVID-style indicator interpretation.
-- HL7 ADT messages.
-- ED visit trend review.
-- Test positivity.
-- Hospitalization and death lag.
-- Chief complaint analysis.
-- Anomaly investigation.
-- Reporting delays.
-- Facility-level spikes.
-- Data quality issues.
-- Explainable AI in public health.
-- Public health analyst workflow.
+### Initialize and verify
 
-The `/api/rag/query` endpoint returns:
+Once the API is ready, run these commands in another terminal. The first data request reuses existing metrics when available. Detection populates the stored anomalies used by Insights and Investigation Brief.
 
-- Analyst-oriented answer.
-- Supporting snippets.
-- Source document citations.
-- Investigation checklist.
-- Related indicators to review.
+```bash
+curl -fsS http://localhost:8000/health
+curl -fsS -X POST http://localhost:8000/api/generate-synthetic-data
+curl -fsS -X POST http://localhost:8000/api/ml/run-detection
+curl -fsS http://localhost:8000/api/ml/anomalies
+```
 
-Optional OpenAI mode can use OpenAI embeddings and response generation while preserving the local document store and source snippets.
+Open the [local application](http://localhost:3000) or [interactive API documentation](http://localhost:8000/docs). If the anomaly list is empty, check the detection response before requesting an explanation or report.
 
-## HL7/EHR Processing
+> [!WARNING]
+> Append `?force=true` to the generation request only for an intentional reset. It deletes existing parsed encounters, messages, metrics, and facilities before rebuilding them. Rerun detection afterward.
 
-Synthetic ADT_A01-style messages include:
+To compare the browser and Python parsers on generated, incomplete, and differently formatted messages, run the following from the repository root with Node.js 24 and `python3` available.
 
-- `MSH`
-- `PID`
-- `PV1`
-- `OBX`
-- `DG1`
+```bash
+node --test frontend/tests/hl7.test.mjs
+```
 
-The parser returns structured encounter fields, validation status, missing-field checks, and data-quality flags. This makes the system suitable for demonstrating how raw message quality can affect downstream surveillance signals.
+### Optional OpenAI integration
 
-## Use Cases
+Local retrieval requires no paid API key. To opt in, set `OPENAI_API_KEY` securely in the backend environment, set `RAG_PROVIDER=openai`, and restart the API. The [settings](backend/app/core/config.py) define `OPENAI_EMBEDDING_MODEL`, `OPENAI_RAG_MODEL`, and the optional `OPENAI_FINE_TUNED_MODEL`. Reindex after switching embedding providers.
 
-This research platform is useful for:
+```bash
+curl -fsS -X POST http://localhost:8000/api/rag/reindex
+curl -fsS http://localhost:8000/api/rag/status
+```
 
-- Demonstrating public health surveillance workflows.
-- Testing anomaly detection logic on reproducible synthetic signals.
-- Showing how data quality artifacts can mimic true outbreaks.
-- Teaching indicator triangulation across ED visits, positivity, hospitalizations, and deaths.
-- Building explainable AI examples for epidemiology and health informatics portfolios.
-- Prototyping RAG-based analyst support without using real patient data.
+Provider requests can transmit questions, source excerpts, and synthetic context externally and may incur charges. Keep credentials out of Git and browser configuration. See the [training notes](backend/training/README.md) for separate fine-tuning examples.
 
-It is not suitable for:
+## API reference
 
-- Clinical decision-making.
-- Operational outbreak confirmation.
-- Real patient surveillance without governance, privacy, validation, and security review.
-- Replacing epidemiologist judgment.
-
-## API Endpoints
+The paths below are relative to `http://localhost:8000`. On the shared demo, prefix each path with `/service` on port 8081. For example, the HL7 validation path is `/service/api/hl7/parse`.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -318,129 +297,39 @@ It is not suitable for:
 | `GET /api/hl7/messages` | Raw synthetic HL7-style messages |
 | `POST /api/hl7/parse` | Parse a submitted HL7-style message |
 | `POST /api/ml/run-detection` | Run anomaly detection models |
-| `GET /api/ml/anomalies` | Return ranked anomaly results |
+| `GET /api/ml/anomalies` | Return up to 100 anomalies ranked by score |
 | `GET /api/ml/forecast` | Return 7-day or 14-day syndrome forecast |
 | `POST /api/rag/query` | Query the public health knowledge base |
 | `POST /api/rag/reindex` | Rebuild the vector index |
 | `GET /api/rag/status` | Return RAG provider and model status |
 | `POST /api/insights/generate` | Generate explainable anomaly insight |
-| `POST /api/reports/generate` | Generate investigation brief |
+| `POST /api/reports/generate` | Generate and store a brief for the highest-scoring anomaly |
 
-## Local Setup
+## AWS deployment
 
-Backend:
+The [EC2 deployment guide](EC2.md) covers the standalone stack. The shared demo adds a [gateway configuration](https://github.com/RahulJung/HL7-Intelligence-Pipeline/blob/49f55b0/deploy/gateway.conf) in front of the application. Nginx on port 8081 forwards requests to the frontend on loopback port 3000. The frontend serves the static site and forwards `/service/` requests to FastAPI. SQLite and Chroma data persist under `./data`.
 
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload
-```
+| Public operation | Gateway policy |
+|---|---|
+| Read dashboard data, stored results, or forecasts | GET requests are allowed. |
+| Validate an HL7 sample | POST with a request body up to 16 KiB. |
+| Ask a retrieval question | POST with a request body up to 4 KiB. |
+| Generate an explanation or brief | POST with a request body up to 1 KiB. |
+| Regenerate data, rerun detection, or rebuild the index | POST requests are blocked on the public demo. Run these locally. |
 
-Frontend:
+Retrieval, explanation, and report requests share a per-IP limit of 10 requests per minute with a burst allowance of three. If a request is rate-limited, wait before retrying. The [public health check](http://18.222.197.233:8081/service/health) verifies API availability independently of generation requests.
 
-```bash
-cd frontend
-npm install
-cp .env.example .env.local
-npm run dev
-```
+## Research priorities
 
-Open:
+- Publish reproducible benchmarks for detection timeliness, false alerts, forecast errors, and resource use.
+- Compare analyst interpretations with and without retrieved source excerpts.
+- Evaluate FHIR examples, streaming ingestion, and chief complaint classification on synthetic records.
+- Evaluate access controls, encrypted transport, and privacy safeguards before considering any expansion beyond synthetic demonstrations.
 
-```text
-http://localhost:3000
-```
+## References and license
 
-Generate initial data and run detection:
+- [Technical white paper (PDF)](docs/AI_Assisted_Public_Health_Surveillance_Platform_Whitepaper.pdf) and [Markdown edition](docs/technical_whitepaper.md)
+- [Simulation engine](backend/app/services/synthetic_data.py), [detection and forecast code](backend/app/services/ml.py), and [retrieval service](backend/app/services/rag.py)
+- [API routes](backend/app/api/routes.py) and [HL7 regression tests](frontend/tests/hl7.test.mjs)
 
-```bash
-curl -X POST "http://localhost:8000/api/generate-synthetic-data?force=true"
-curl -X POST http://localhost:8000/api/ml/run-detection
-```
-
-Use `force=true` when you want to rebuild the local synthetic dataset after changing the simulation design.
-
-## Docker Setup
-
-```bash
-docker compose up --build
-```
-
-Services:
-
-- Frontend: `http://localhost:3000`
-- Backend: `http://localhost:8000`
-- API docs: `http://localhost:8000/docs`
-- PostgreSQL: `localhost:5432`
-
-## Optional OpenAI RAG Mode
-
-By default the app can run locally. To use OpenAI for RAG:
-
-```bash
-cd backend
-cp .env.example .env
-export OPENAI_API_KEY=...
-export RAG_PROVIDER=openai
-export OPENAI_EMBEDDING_MODEL=text-embedding-3-small
-export OPENAI_RAG_MODEL=gpt-4o-mini
-uvicorn app.main:app --reload
-```
-
-Then rebuild the vector index:
-
-```bash
-curl -X POST http://localhost:8000/api/rag/reindex
-curl http://localhost:8000/api/rag/status
-```
-
-In OpenAI mode:
-
-- Document chunks are embedded with `OPENAI_EMBEDDING_MODEL`.
-- Retrieved snippets are stored in ChromaDB.
-- Answer synthesis uses `OPENAI_RAG_MODEL` or `OPENAI_FINE_TUNED_MODEL`.
-- The UI remains a public health knowledge retrieval panel, not a generic chatbot.
-
-## Fine-Tuning Context
-
-Fine-tuning is separate from RAG indexing. RAG retrieves factual guidance at query time; a fine-tuned model can shape response structure, caution language, and analyst workflow.
-
-Starter files live in `backend/training`:
-
-- `rag_finetune_examples.jsonl`
-- `README.md`
-
-Create a fine-tuning job:
-
-```bash
-cd backend
-export OPENAI_API_KEY=...
-export OPENAI_FINE_TUNE_BASE_MODEL=gpt-4o-mini
-python scripts/create_finetune_job.py
-```
-
-After the job succeeds, set:
-
-```bash
-OPENAI_FINE_TUNED_MODEL=ft:...
-```
-
-Then restart the backend.
-
-## Research Disclaimer
-
-This is an independent research platform. It uses only synthetic data. It does not use real patient data, does not connect to confidential systems. Model outputs are illustrative and require expert review.
-
-## Future Work
-
-- Add FHIR resources alongside HL7-style message examples.
-- Add real-time streaming ingestion patterns.
-- Add NLP classification for chief complaints.
-- Evaluate LSTM, temporal convolution, or transformer-based forecasting.
-- Add graph-based facility and region propagation analysis.
-- Add privacy-preserving analytics and access controls.
-- Add automated benchmark reports for detection timeliness and false positives.
-- Deploy cloud reference architecture on AWS.
+Rahul Chauhan developed this independent research project. Copyright © 2026 Rahul Chauhan. Distributed under the [MIT License](LICENSE).
