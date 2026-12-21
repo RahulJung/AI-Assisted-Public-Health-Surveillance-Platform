@@ -1,5 +1,11 @@
 # AI-Assisted Public Health Surveillance Platform
 
+This platform helps analysts investigate spikes in simulated emergency department visits. Compare facilities, regions and age groups, then check an AI-assisted explanation against its sources to explore whether reporting delays could explain a change.
+
+## Independent review
+
+- [Download the reviewer guide (Word)](https://raw.githubusercontent.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) — Start on page 3 for this platform’s three exercises (about 7 minutes).
+
 [Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/main/docs/AI-Surveillance-v1.1.0-Local-Guide.docx)
 
 [Surveillance dashboard](http://18.222.197.233:8081/) · [RAG assistant](http://18.222.197.233:8081/rag) · [EC2 deployment](EC2.md)
