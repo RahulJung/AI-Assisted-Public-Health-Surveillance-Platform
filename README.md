@@ -4,10 +4,10 @@ When emergency department visits rise, is the change visible across a region, or
 
 #### Link to the platform: [Open the live dashboard](http://18.222.197.233:8081/dashboard)
 #### GitHub Repo : [GitHub repository](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform)
-#### Public Reviewer Guide: [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx)
-#### Local Installation Guide: [Local installation and testing guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)
+#### Public Reviewer Guide: [v1.2.0 reviewer guide (Word)](docs/Public_Health_Platforms_Reviewer_Guide.docx)
+#### Local Installation Guide: [v1.2.0 installation guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)
 #### Technical Whitepaper: [Technical white paper (PDF)](docs/AI_Assisted_Public_Health_Surveillance_Platform_Whitepaper.pdf)
-#### Technical Whitepaper md: [White paper (Markdown)](docs/technical_whitepaper.md)
+#### Technical Whitepaper: [White paper (Markdown)](docs/technical_whitepaper.md)
 
 > [!IMPORTANT]
 > Use synthetic inputs only. The shared demonstration runs over public HTTP. Never enter patient information, personal identifiers, confidential records, or credentials. The demo address may change.
@@ -16,11 +16,11 @@ When emergency department visits rise, is the change visible across a region, or
 
 This release added browser-side HL7 validation and local sample generation, made server failures visible, and improved explanation and investigation brief generation. The [full changelog](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/compare/v1.1.0...v1.2.0) covers the changes since v1.1.0.
 
-**[Download the v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip)** · **[Local installation and testing guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)**
+**[Download the v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip)** · **[v1.2.0 installation guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)**
 
 ## Live demonstration
 
-Start with the [platform overview](http://18.222.197.233:8081/) or go directly to a task. The [independent reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) includes three exercises beginning on page 3. Allow about seven minutes.
+Start with the [platform overview](http://18.222.197.233:8081/) or go directly to a task. The [independent reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) includes three exercises beginning on page 3. Allow about 12 minutes after setup for validation, signal review, retrieval and report checks.
 
 | Open a module | What to try | What to check |
 |---|---|---|
@@ -256,7 +256,7 @@ The page parses edits immediately in the browser and sends the message to the AP
 
 ## Local setup
 
-Extract the [v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip) and open the folder containing `backend` and `frontend`. The [v1.2.0 installation guide](docs/AI-Surveillance-v1.2.0-Local-Guide.docx) covers Windows, macOS, and Linux. It includes a smaller installation without the optional transformer package and tests for server recovery, explanations, and Markdown downloads.
+Extract the [v1.2.0 source ZIP](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform/archive/refs/tags/v1.2.0.zip) and open the folder containing `backend` and `frontend`. The [v1.2.0 installation guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx) covers Windows, macOS, and Linux. It includes a smaller installation without the optional transformer package and tests for server recovery, explanations, and Markdown downloads.
 
 Use Python 3.12, Node.js 24, and npm for the following macOS or Linux walkthrough. Start in the repository root in each terminal. Choose either the native services or Docker Compose.
 
