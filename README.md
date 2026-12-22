@@ -2,7 +2,12 @@
 
 When emergency department visits rise, is the change visible across a region, or did one facility submit several days of records at once? This research platform helps analysts investigate that question using simulated encounters, reporting-quality checks, anomaly scores, short-term forecasts, and source-linked explanations.
 
-[GitHub repository](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform) · **[Open the live dashboard](http://18.222.197.233:8081/dashboard)** · [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) · [Technical white paper (PDF)](docs/AI_Assisted_Public_Health_Surveillance_Platform_Whitepaper.pdf) · [White paper (Markdown)](docs/technical_whitepaper.md)
+#### Link to the platform: [Open the live dashboard](http://18.222.197.233:8081/dashboard)
+#### GitHub Repo : [GitHub repository](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform)
+#### Public Reviewer Guide: [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx)
+#### Local Installation Guide: [Local installation and testing guide (Word)](docs/AI-Surveillance-v1.2.0-Local-Guide.docx)
+#### Technical Whitepaper: [Technical white paper (PDF)](docs/AI_Assisted_Public_Health_Surveillance_Platform_Whitepaper.pdf)
+#### Technical Whitepaper md: [White paper (Markdown)](docs/technical_whitepaper.md)
 
 > [!IMPORTANT]
 > Use synthetic inputs only. The shared demonstration runs over public HTTP. Never enter patient information, personal identifiers, confidential records, or credentials. The demo address may change.
